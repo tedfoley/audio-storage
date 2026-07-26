@@ -1,0 +1,43 @@
+# Voice Memos → Obsidian pipeline configuration.
+# Copy to ~/VoicePipeline/config.toml and edit. Secrets are NEVER stored here.
+
+# --- Locations ---------------------------------------------------------------
+vault_path      = "/Users/ted/Obsidian/Main"
+inbox_subdir    = "Inbox/Voice"
+recordings_dir  = "~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings"
+state_dir       = "~/VoicePipeline"
+poll_lock       = "~/VoicePipeline/.lock"
+prompt_path     = "~/VoicePipeline/prompts/structure.md"
+
+# --- Chunking / transcription ------------------------------------------------
+chunk_seconds             = 600          # segment length; well under the 1500s model cap
+single_chunk_max_seconds  = 480          # <= this AND <= single_chunk_max_bytes => no segmentation
+single_chunk_max_bytes    = 20971520     # 20 MB
+chunk_reencode_max_bytes  = 20971520     # re-encode a chunk to 64k mp3 if it exceeds this
+min_duration_s            = 3            # ignore pocket recordings shorter than this
+transcribe_model          = "gpt-4o-mini-transcribe"
+vocab_prompt              = "Solo voice memo by Ted Foley. May mention: Cognition, Devin, Windsurf, Palantir, Anthropic, Obsidian, Anki, Substack, triathlon, Ironman, ITBS, Tarmac SL8."
+
+# --- Structuring (Claude) ----------------------------------------------------
+structure_model      = "claude-sonnet-4-6"
+structure_max_tokens = 2000
+
+# --- Behaviour ---------------------------------------------------------------
+timezone          = "America/New_York"
+stability_seconds = 60   # skip files whose mtime is newer than this (iCloud may still be writing)
+max_attempts      = 5    # failed recordings retried this many times, then failed_permanent
+
+# --- Secrets (resolution order: Keychain service, then env var) --------------
+openai_keychain_service    = "openai-api-key"
+openai_env_var             = "OPENAI_API_KEY"
+anthropic_keychain_service = "anthropic-api-key"
+anthropic_env_var          = "ANTHROPIC_API_KEY"
+
+# --- Cost estimation (observability only; best-effort) -----------------------
+transcribe_cost_per_min          = 0.003
+structure_input_cost_per_mtok    = 3.0
+structure_output_cost_per_mtok   = 15.0
+
+# --- Transcription retry/backoff ---------------------------------------------
+transcribe_max_retries    = 3
+transcribe_backoff_seconds = [2, 8, 30]
