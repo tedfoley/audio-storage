@@ -19,11 +19,35 @@ VENV="${STATE_DIR}/venv"
 PLIST_LABEL="com.tedfoley.voicepipeline"
 PLIST_DEST="${HOME}/Library/LaunchAgents/${PLIST_LABEL}.plist"
 
+echo ">> Selecting a Python interpreter (>= 3.11 required)"
+# Apple's system python3 is often 3.9, which is too old. Pick the first
+# candidate that satisfies >=3.11. Override with PYTHON=/path/to/python.
+pick_python() {
+    local c
+    for c in "${PYTHON:-}" python3.13 python3.12 python3.11 python3; do
+        [[ -z "${c}" ]] && continue
+        command -v "${c}" >/dev/null 2>&1 || continue
+        if "${c}" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+            echo "${c}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if ! PY_BIN="$(pick_python)"; then
+    echo "ERROR: no Python >= 3.11 found on PATH." >&2
+    echo "       Install one, e.g.:  brew install python@3.12" >&2
+    echo "       or re-run with:      PYTHON=/path/to/python3.12 ./install.sh" >&2
+    exit 1
+fi
+echo "   using ${PY_BIN} ($("${PY_BIN}" -V 2>&1))"
+
 echo ">> Creating state dirs under ${STATE_DIR}"
 mkdir -p "${STATE_DIR}" "${LOGDIR}" "${STATE_DIR}/prompts" "${STATE_DIR}/work" "${STATE_DIR}/archive"
 
 echo ">> Creating venv and installing package"
-python3 -m venv "${VENV}"
+"${PY_BIN}" -m venv "${VENV}"
 "${VENV}/bin/pip" install --quiet --upgrade pip
 "${VENV}/bin/pip" install --quiet "${PROJECT}"
 PYTHON="${VENV}/bin/python"
